@@ -20,7 +20,6 @@ METRICS = ROOT / "outputs" / "metrics"
 GITHUB_URL = "https://github.com/Krishnabh-Das/ML-project-2-IIITB"
 APP_URL = "https://krishnabh-das-ml-project-2-iiitb-appstreamlit-app-y9qvti.streamlit.app/"
 
-# Prefer showing common HR fields first; rest under Advanced.
 PRIMARY_FEATURES = [
     "Age",
     "Gender",
@@ -92,60 +91,49 @@ def predict_one(model, row: pd.DataFrame) -> tuple[int, float | None]:
     return pred, proba
 
 
-def inject_classic_css() -> None:
-    st.markdown(
-        """
-        <style>
-        .block-container { padding-top: 1.4rem; padding-bottom: 2rem; max-width: 1100px; }
-        h1 { font-size: 1.85rem !important; font-weight: 650 !important; letter-spacing: -0.02em; }
-        .subtle { color: #5c6570; font-size: 0.95rem; margin-bottom: 1.1rem; }
-        .result-box {
-            border: 1px solid #d8dee6;
-            border-radius: 8px;
-            padding: 1rem 1.1rem;
-            background: #fafbfc;
-            margin-top: 0.75rem;
-        }
-        .result-yes { border-left: 4px solid #c0392b; }
-        .result-no { border-left: 4px solid #1e7e34; }
-        div[data-testid="stMetric"] {
-            background: #fff;
-            border: 1px solid #e6ebf1;
-            border-radius: 8px;
-            padding: 0.6rem 0.8rem;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
 def render_feature_inputs(feature_cols, cat_uniques, num_defaults) -> dict:
     inputs = {}
     primary = [c for c in PRIMARY_FEATURES if c in feature_cols]
     advanced = [c for c in feature_cols if c not in primary]
 
-    st.markdown("##### Employee profile")
+    st.subheader("Employee profile")
     cols = st.columns(3)
     for i, col in enumerate(primary):
-        slot = cols[i % 3]
-        with slot:
+        with cols[i % 3]:
             if col in cat_uniques:
                 options = cat_uniques[col]
                 inputs[col] = st.selectbox(col, options=options, index=0, key=f"feat_{col}")
             else:
                 default = float(num_defaults.get(col, 0.0))
-                inputs[col] = st.number_input(col, value=default, key=f"feat_{col}")
+                # Integers for typical count/rating fields
+                if col in {
+                    "Age",
+                    "JobLevel",
+                    "DistanceFromHome",
+                    "YearsAtCompany",
+                    "TotalWorkingYears",
+                    "YearsInCurrentRole",
+                    "JobSatisfaction",
+                    "EnvironmentSatisfaction",
+                    "WorkLifeBalance",
+                    "JobInvolvement",
+                }:
+                    inputs[col] = st.number_input(
+                        col, value=int(default), step=1, key=f"feat_{col}"
+                    )
+                else:
+                    inputs[col] = st.number_input(col, value=default, key=f"feat_{col}")
 
     if advanced:
         with st.expander("Additional attributes", expanded=False):
             cols2 = st.columns(3)
             for i, col in enumerate(advanced):
-                slot = cols2[i % 3]
-                with slot:
+                with cols2[i % 3]:
                     if col in cat_uniques:
                         options = cat_uniques[col]
-                        inputs[col] = st.selectbox(col, options=options, index=0, key=f"feat_{col}")
+                        inputs[col] = st.selectbox(
+                            col, options=options, index=0, key=f"feat_{col}"
+                        )
                     else:
                         default = float(num_defaults.get(col, 0.0))
                         inputs[col] = st.number_input(col, value=default, key=f"feat_{col}")
@@ -155,11 +143,9 @@ def render_feature_inputs(feature_cols, cat_uniques, num_defaults) -> dict:
 def main() -> None:
     st.set_page_config(
         page_title="Employee Attrition Prediction",
-        page_icon="📋",
         layout="wide",
         initial_sidebar_state="expanded",
     )
-    inject_classic_css()
 
     try:
         schema, comparison, final = load_meta()
@@ -175,9 +161,8 @@ def main() -> None:
     if best_name not in model_names and "svc" in model_names:
         best_name = "svc"
 
-    # Sidebar
     with st.sidebar:
-        st.markdown("### Settings")
+        st.header("Settings")
         default_idx = model_names.index(best_name) if best_name in model_names else 0
         selected = st.selectbox(
             "Model",
@@ -187,17 +172,12 @@ def main() -> None:
         )
         st.caption(f"Recommended: {label(best_name)}")
         st.divider()
-        st.markdown("**Project**")
-        st.markdown("AIT511 · Problem 3.8")
-        st.markdown(f"[GitHub]({GITHUB_URL})")
-        st.markdown(f"[Live app]({APP_URL})")
+        st.markdown("**AIT511 · Problem 3.8**")
+        st.link_button("GitHub repository", GITHUB_URL)
+        st.link_button("Live app", APP_URL)
 
     st.title("Employee Attrition Prediction")
-    st.markdown(
-        '<p class="subtle">Predict whether an employee is likely to leave, compare models, '
-        "and review held-out benchmarks.</p>",
-        unsafe_allow_html=True,
-    )
+    st.caption("Predict attrition risk, switch models, and review benchmarks.")
 
     tabs = st.tabs(["Predict", "Benchmarks", "Diagnostics", "About"])
 
@@ -208,11 +188,15 @@ def main() -> None:
             schema.get("numeric_defaults", {}),
         )
 
-        predict = st.button("Run prediction", type="primary", use_container_width=False)
-
-        if predict:
+        if st.button("Run prediction", type="primary"):
             feature_cols = schema["feature_columns"]
-            row = pd.DataFrame([inputs])[feature_cols]
+            # Ensure every required column is present
+            missing = [c for c in feature_cols if c not in inputs]
+            if missing:
+                st.error(f"Missing inputs: {missing}")
+                return
+
+            row = pd.DataFrame([{c: inputs[c] for c in feature_cols}])
 
             try:
                 model = load_model(selected)
@@ -221,30 +205,21 @@ def main() -> None:
                 st.error(f"Prediction failed for {label(selected)}: {exc}")
                 return
 
-            css_class = "result-yes" if pred == 1 else "result-no"
-            outcome = "Likely to leave" if pred == 1 else "Likely to stay"
-            attr_label = "Yes" if pred == 1 else "No"
-            st.markdown(
-                f'<div class="result-box {css_class}">'
-                f"<b>Result</b> · {label(selected)}<br/>"
-                f"<span style='font-size:1.25rem'>{outcome}</span> "
-                f"(Attrition = {attr_label})"
-                f"</div>",
-                unsafe_allow_html=True,
-            )
+            if pred == 1:
+                st.warning(f"**Result:** Likely to leave (Attrition = Yes) — {label(selected)}")
+            else:
+                st.success(f"**Result:** Likely to stay (Attrition = No) — {label(selected)}")
 
             m1, m2, m3 = st.columns(3)
             m1.metric("Model", label(selected))
-            m2.metric("Prediction", attr_label)
-            m3.metric(
-                "Attrition probability",
-                "—" if proba is None else f"{proba:.1%}",
-            )
+            m2.metric("Prediction", "Yes" if pred == 1 else "No")
+            m3.metric("Attrition probability", "N/A" if proba is None else f"{proba:.1%}")
             if proba is not None:
                 st.progress(min(max(proba, 0.0), 1.0))
 
-            st.markdown("#### Model comparison on this profile")
+            st.subheader("Model comparison on this profile")
             rows_out = []
+            errors = []
             for name in model_names:
                 try:
                     m = load_model(name)
@@ -259,6 +234,7 @@ def main() -> None:
                         }
                     )
                 except Exception as exc:  # noqa: BLE001
+                    errors.append(f"{label(name)}: {exc}")
                     rows_out.append(
                         {
                             "Model": label(name),
@@ -266,23 +242,27 @@ def main() -> None:
                             "Probability": None,
                             "Best model": "Yes" if name == best_name else "",
                             "Selected": "Yes" if name == selected else "",
-                            "Note": str(exc),
                         }
                     )
+
             st.dataframe(pd.DataFrame(rows_out), use_container_width=True, hide_index=True)
+            if errors:
+                with st.expander("Model errors"):
+                    for e in errors:
+                        st.write(e)
 
     with tabs[1]:
-        st.markdown("#### Held-out test benchmarks")
+        st.subheader("Held-out test benchmarks")
         if comparison is not None:
             best_row = comparison.iloc[0]
             c1, c2, c3 = st.columns(3)
             c1.metric("Best model", label(str(best_row["model"])))
-            c2.metric("Test F1", f"{best_row['test_f1']:.3f}")
-            c3.metric("ROC-AUC", f"{best_row['test_roc_auc']:.3f}")
+            c2.metric("Test F1", f"{float(best_row['test_f1']):.3f}")
+            c3.metric("ROC-AUC", f"{float(best_row['test_roc_auc']):.3f}")
 
             show = comparison.copy()
             show.insert(0, "Rank", range(1, len(show) + 1))
-            show["model"] = show["model"].map(label)
+            show["model"] = show["model"].map(lambda x: label(str(x)))
             show = show.rename(
                 columns={
                     "model": "Model",
@@ -297,9 +277,9 @@ def main() -> None:
             )
             st.dataframe(show, use_container_width=True, hide_index=True)
 
+            col_a, col_b = st.columns(2)
             chart_path = FIGURES / "10_model_comparison_f1.png"
             heat = FIGURES / "11_metrics_heatmap.png"
-            col_a, col_b = st.columns(2)
             with col_a:
                 if chart_path.exists():
                     st.image(str(chart_path), caption="Test F1 by model")
@@ -310,7 +290,7 @@ def main() -> None:
             st.warning("Benchmark file not found.")
 
     with tabs[2]:
-        st.markdown("#### Diagnostics")
+        st.subheader("Diagnostics")
         final_name = final.get("final_model", best_name)
         c1, c2 = st.columns(2)
         with c1:
@@ -329,23 +309,22 @@ def main() -> None:
                 st.image(str(pca), caption="PCA projection")
 
     with tabs[3]:
+        st.subheader("About")
         st.markdown(
             f"""
-### Overview
 Binary classification for employee attrition using the IBM HR Analytics dataset.
 
-### Models
-Logistic Regression (L1/L2), Naive Bayes, LDA, Decision Tree, Random Forest,
-Gradient Boosting, SVC, and PCA + Logistic Regression.
+**Models:** Logistic Regression (L1/L2), Naive Bayes, LDA, Decision Tree, Random Forest,
+Gradient Boosting, SVC, PCA + Logistic Regression.
 
-**Selected best model:** {label(best_name)} (highest held-out test F1).
+**Best model:** {label(best_name)} (highest held-out test F1).
 
-### Notes
-- Dataset is synthetic / for coursework.
-- Feature associations are correlational, not causal.
-- App URL: {APP_URL}
-- Repository: {GITHUB_URL}
+**Links**
+- App: {APP_URL}
+- GitHub: {GITHUB_URL}
 - Dataset: https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset
+
+**Note:** Dataset is synthetic (coursework). Associations are correlational, not causal.
 """
         )
 
