@@ -6,8 +6,10 @@ import sys
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import streamlit as st
+from sklearn.impute import SimpleImputer
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -40,6 +42,8 @@ PRIMARY_FEATURES = [
     "JobInvolvement",
 ]
 
+ENGINEERED = {"TenureRatio", "RoleStability", "IncomePerYearExp"}
+
 FRIENDLY_NAMES = {
     "logistic_regression_l1": "Logistic Regression (L1)",
     "logistic_regression_l2": "Logistic Regression (L2)",
@@ -61,12 +65,38 @@ def label(name: str) -> str:
     return FRIENDLY_NAMES.get(name, name)
 
 
+def patch_imputers(obj) -> None:
+    """Fix sklearn version mismatch: SimpleImputer missing _fill_dtype after unpickle."""
+    if obj is None or obj in ("drop", "passthrough"):
+        return
+    if isinstance(obj, SimpleImputer):
+        if not hasattr(obj, "_fill_dtype"):
+            obj._fill_dtype = np.float64
+        # Also ensure statistics_ dtype is usable
+        if hasattr(obj, "statistics_") and obj.statistics_ is not None:
+            try:
+                obj.statistics_ = np.asarray(obj.statistics_)
+            except Exception:  # noqa: BLE001
+                pass
+    if hasattr(obj, "named_steps"):
+        for step in obj.named_steps.values():
+            patch_imputers(step)
+    if hasattr(obj, "transformers_"):
+        for _, trans, _ in obj.transformers_:
+            patch_imputers(trans)
+    if hasattr(obj, "steps"):
+        for _, step in obj.steps:
+            patch_imputers(step)
+
+
 @st.cache_resource
 def load_model(name: str):
     path = MODELS / f"{name}.joblib"
     if not path.exists():
         raise FileNotFoundError(path)
-    return joblib.load(path)
+    model = joblib.load(path)
+    patch_imputers(model)
+    return model
 
 
 @st.cache_data
@@ -91,10 +121,43 @@ def predict_one(model, row: pd.DataFrame) -> tuple[int, float | None]:
     return pred, proba
 
 
+def add_engineered(values: dict) -> dict:
+    out = dict(values)
+    total = float(out.get("TotalWorkingYears", 0) or 0)
+    years_co = float(out.get("YearsAtCompany", 0) or 0)
+    years_role = float(out.get("YearsInCurrentRole", 0) or 0)
+    income = float(out.get("MonthlyIncome", 0) or 0)
+    out["TenureRatio"] = (years_co / total) if total > 0 else 0.0
+    out["RoleStability"] = (years_role / years_co) if years_co > 0 else 0.0
+    out["IncomePerYearExp"] = income / (total + 1.0)
+    return out
+
+
+def build_row(inputs: dict, feature_cols: list[str], cat_uniques: dict, num_defaults: dict) -> pd.DataFrame:
+    values = dict(inputs)
+    for c in feature_cols:
+        if c in ENGINEERED:
+            continue
+        if c not in values or values[c] is None:
+            if c in cat_uniques:
+                values[c] = cat_uniques[c][0]
+            else:
+                values[c] = num_defaults.get(c, 0.0)
+    values = add_engineered(values)
+    row = {}
+    for c in feature_cols:
+        if c in cat_uniques:
+            row[c] = str(values[c])
+        else:
+            row[c] = float(values[c])
+    return pd.DataFrame([row], columns=feature_cols)
+
+
 def render_feature_inputs(feature_cols, cat_uniques, num_defaults) -> dict:
     inputs = {}
-    primary = [c for c in PRIMARY_FEATURES if c in feature_cols]
-    advanced = [c for c in feature_cols if c not in primary]
+    editable = [c for c in feature_cols if c not in ENGINEERED]
+    primary = [c for c in PRIMARY_FEATURES if c in editable]
+    advanced = [c for c in editable if c not in primary]
 
     st.subheader("Employee profile")
     cols = st.columns(3)
@@ -105,7 +168,6 @@ def render_feature_inputs(feature_cols, cat_uniques, num_defaults) -> dict:
                 inputs[col] = st.selectbox(col, options=options, index=0, key=f"feat_{col}")
             else:
                 default = float(num_defaults.get(col, 0.0))
-                # Integers for typical count/rating fields
                 if col in {
                     "Age",
                     "JobLevel",
@@ -171,6 +233,9 @@ def main() -> None:
             format_func=label,
         )
         st.caption(f"Recommended: {label(best_name)}")
+        if st.button("Reload models"):
+            load_model.clear()
+            st.rerun()
         st.divider()
         st.markdown("**AIT511 · Problem 3.8**")
         st.link_button("GitHub repository", GITHUB_URL)
@@ -189,16 +254,13 @@ def main() -> None:
         )
 
         if st.button("Run prediction", type="primary"):
-            feature_cols = schema["feature_columns"]
-            # Ensure every required column is present
-            missing = [c for c in feature_cols if c not in inputs]
-            if missing:
-                st.error(f"Missing inputs: {missing}")
-                return
-
-            row = pd.DataFrame([{c: inputs[c] for c in feature_cols}])
-
             try:
+                row = build_row(
+                    inputs,
+                    schema["feature_columns"],
+                    schema.get("categorical_uniques", {}),
+                    schema.get("numeric_defaults", {}),
+                )
                 model = load_model(selected)
                 pred, proba = predict_one(model, row)
             except Exception as exc:  # noqa: BLE001
