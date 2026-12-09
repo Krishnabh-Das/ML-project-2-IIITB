@@ -23,7 +23,6 @@ FIGURES = ROOT / "outputs" / "figures"
 METRICS = ROOT / "outputs" / "metrics"
 
 GITHUB_URL = "https://github.com/Krishnabh-Das/ML-project-2-IIITB"
-APP_URL = "https://krishnabh-das-ml-project-2-iiitb-appstreamlit-app-y9qvti.streamlit.app/"
 
 PRIMARY_FEATURES = [
     "Age",
@@ -245,7 +244,6 @@ def main() -> None:
         st.divider()
         st.markdown("**AIT511 · Problem 3.8**")
         st.link_button("GitHub repository", GITHUB_URL)
-        st.link_button("Live app", APP_URL)
 
     st.title("Employee Attrition Prediction")
     st.caption("Predict attrition risk, switch models, and review benchmarks.")
@@ -391,7 +389,6 @@ Gradient Boosting, SVC, PCA + Logistic Regression.
 **Best model:** {label(best_name)} (highest held-out test F1).
 
 **Links**
-- App: {APP_URL}
 - GitHub: {GITHUB_URL}
 - Dataset: https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset
 

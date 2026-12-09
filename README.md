@@ -65,10 +65,8 @@ python report/generate_report.py
 
 ## Streamlit app
 
-**Live:** https://krishnabh-das-ml-project-2-iiitb-appstreamlit-app-y9qvti.streamlit.app/
-
 ```bash
-# Use the same Python as Streamlit Cloud (3.14 + scikit-learn 1.9.1)
+# Use the same Python as training/Cloud-aligned stack (3.14 + scikit-learn 1.9.1)
 py -3.14 -m streamlit run app/streamlit_app.py
 ```
 
