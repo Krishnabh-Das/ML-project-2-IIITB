@@ -11,8 +11,8 @@ Thumbs.db
 .pytest_cache/
 .mypy_cache/
 data/raw/*.csv
-data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+!data/processed/split_meta.json
 # Keep trained pipelines in the repo for submission/demo
 # models/*.joblib
