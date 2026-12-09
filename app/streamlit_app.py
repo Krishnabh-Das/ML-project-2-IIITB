@@ -312,7 +312,7 @@ def main() -> None:
                         }
                     )
 
-            st.dataframe(pd.DataFrame(rows_out), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(rows_out), width="stretch", hide_index=True)
             if errors:
                 with st.expander("Model errors"):
                     for e in errors:
@@ -343,7 +343,7 @@ def main() -> None:
                     "test_pr_auc": "PR-AUC",
                 }
             )
-            st.dataframe(show, use_container_width=True, hide_index=True)
+            st.dataframe(show, width="stretch", hide_index=True)
 
             col_a, col_b = st.columns(2)
             chart_path = FIGURES / "10_model_comparison_f1.png"
