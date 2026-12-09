@@ -11,7 +11,10 @@ import pandas as pd
 import streamlit as st
 from sklearn.impute import SimpleImputer
 
-ROOT = Path(__file__).resolve().parents[1]
+_HERE = Path(__file__).resolve().parent
+ROOT = _HERE.parent if (_HERE.parent / "models").exists() else Path.cwd()
+if not (ROOT / "models").exists() and (Path.cwd() / "models").exists():
+    ROOT = Path.cwd()
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
