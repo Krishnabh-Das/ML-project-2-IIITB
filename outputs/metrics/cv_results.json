@@ -35,6 +35,15 @@
       "artifact": "logistic_regression_l2.joblib"
     },
     {
+      "model": "random_forest",
+      "best_cv_f1": 0.48811298388850305,
+      "best_params": {
+        "model__max_depth": null,
+        "model__min_samples_leaf": 4
+      },
+      "artifact": "random_forest.joblib"
+    },
+    {
       "model": "pca_logistic_regression",
       "best_cv_f1": 0.48742644247708,
       "best_params": {
@@ -54,15 +63,6 @@
       "artifact": "gradient_boosting.joblib"
     },
     {
-      "model": "random_forest",
-      "best_cv_f1": 0.44431700770677895,
-      "best_params": {
-        "model__max_depth": null,
-        "model__min_samples_leaf": 4
-      },
-      "artifact": "random_forest.joblib"
-    },
-    {
       "model": "naive_bayes",
       "best_cv_f1": 0.4247421769046384,
       "best_params": {
@@ -72,7 +72,7 @@
     },
     {
       "model": "decision_tree",
-      "best_cv_f1": 0.3984538678991348,
+      "best_cv_f1": 0.4050353821973925,
       "best_params": {
         "model__max_depth": 8,
         "model__min_samples_leaf": 10
