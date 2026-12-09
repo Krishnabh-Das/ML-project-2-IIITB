@@ -210,10 +210,12 @@ def main() -> None:
             else:
                 st.success(f"**Result:** Likely to stay (Attrition = No) — {label(selected)}")
 
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Model", label(selected))
-            m2.metric("Prediction", "Yes" if pred == 1 else "No")
-            m3.metric("Attrition probability", "N/A" if proba is None else f"{proba:.1%}")
+            prob_txt = "N/A" if proba is None else f"{proba:.1%}"
+            st.write(
+                f"**Model:** {label(selected)}  \n"
+                f"**Prediction:** {'Yes' if pred == 1 else 'No'}  \n"
+                f"**Attrition probability:** {prob_txt}"
+            )
             if proba is not None:
                 st.progress(min(max(proba, 0.0), 1.0))
 
@@ -255,10 +257,11 @@ def main() -> None:
         st.subheader("Held-out test benchmarks")
         if comparison is not None:
             best_row = comparison.iloc[0]
-            c1, c2, c3 = st.columns(3)
-            c1.metric("Best model", label(str(best_row["model"])))
-            c2.metric("Test F1", f"{float(best_row['test_f1']):.3f}")
-            c3.metric("ROC-AUC", f"{float(best_row['test_roc_auc']):.3f}")
+            st.write(
+                f"**Best model:** {label(str(best_row['model']))}  \n"
+                f"**Test F1:** {float(best_row['test_f1']):.3f}  \n"
+                f"**ROC-AUC:** {float(best_row['test_roc_auc']):.3f}"
+            )
 
             show = comparison.copy()
             show.insert(0, "Rank", range(1, len(show) + 1))
