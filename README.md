@@ -68,8 +68,11 @@ python report/generate_report.py
 **Live:** https://krishnabh-das-ml-project-2-iiitb-appstreamlit-app-y9qvti.streamlit.app/
 
 ```bash
-streamlit run app/streamlit_app.py
+# Use the same Python as Streamlit Cloud (3.14 + scikit-learn 1.9.1)
+py -3.14 -m streamlit run app/streamlit_app.py
 ```
+
+If predictions show **Error** for some models, you are on the wrong Python/sklearn version. Do not use Python 3.10 for the app after the Cloud-aligned retrain.
 
 Choose a model in the sidebar, enter an employee profile, run prediction, and compare all models on the same input. Benchmarks and diagnostics are on separate tabs.
 

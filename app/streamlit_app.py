@@ -226,6 +226,8 @@ def main() -> None:
     if best_name not in model_names and "svc" in model_names:
         best_name = "svc"
 
+    import sklearn
+
     with st.sidebar:
         st.header("Settings")
         default_idx = model_names.index(best_name) if best_name in model_names else 0
@@ -236,6 +238,7 @@ def main() -> None:
             format_func=label,
         )
         st.caption(f"Recommended: {label(best_name)}")
+        st.caption(f"Runtime: Python + scikit-learn {sklearn.__version__}")
         if st.button("Reload models"):
             load_model.clear()
             st.rerun()
