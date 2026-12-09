@@ -1,0 +1,83 @@
+{
+  "best_model": "svc",
+  "cv_ranking": [
+    {
+      "model": "svc",
+      "best_cv_f1": 0.5604638360539385,
+      "best_params": {
+        "model__C": 1.0,
+        "model__gamma": "scale"
+      },
+      "artifact": "svc.joblib"
+    },
+    {
+      "model": "lda",
+      "best_cv_f1": 0.5322456417228386,
+      "best_params": {
+        "model__solver": "svd"
+      },
+      "artifact": "lda.joblib"
+    },
+    {
+      "model": "logistic_regression_l1",
+      "best_cv_f1": 0.49560089261387963,
+      "best_params": {
+        "model__C": 0.1
+      },
+      "artifact": "logistic_regression_l1.joblib"
+    },
+    {
+      "model": "logistic_regression_l2",
+      "best_cv_f1": 0.4934925499033726,
+      "best_params": {
+        "model__C": 3.0
+      },
+      "artifact": "logistic_regression_l2.joblib"
+    },
+    {
+      "model": "pca_logistic_regression",
+      "best_cv_f1": 0.48742644247708,
+      "best_params": {
+        "model__C": 1.0,
+        "pca__n_components": 0.95
+      },
+      "artifact": "pca_logistic_regression.joblib"
+    },
+    {
+      "model": "gradient_boosting",
+      "best_cv_f1": 0.4733071741641141,
+      "best_params": {
+        "model__learning_rate": 0.1,
+        "model__max_depth": 2,
+        "model__n_estimators": 200
+      },
+      "artifact": "gradient_boosting.joblib"
+    },
+    {
+      "model": "random_forest",
+      "best_cv_f1": 0.44431700770677895,
+      "best_params": {
+        "model__max_depth": null,
+        "model__min_samples_leaf": 4
+      },
+      "artifact": "random_forest.joblib"
+    },
+    {
+      "model": "naive_bayes",
+      "best_cv_f1": 0.4247421769046384,
+      "best_params": {
+        "model__var_smoothing": 1e-08
+      },
+      "artifact": "naive_bayes.joblib"
+    },
+    {
+      "model": "decision_tree",
+      "best_cv_f1": 0.3984538678991348,
+      "best_params": {
+        "model__max_depth": 8,
+        "model__min_samples_leaf": 10
+      },
+      "artifact": "decision_tree.joblib"
+    }
+  ]
+}

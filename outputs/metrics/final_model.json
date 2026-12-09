@@ -1,0 +1,4 @@
+{
+  "final_model": "svc",
+  "selection_rule": "highest test F1 among CV-tuned models"
+}

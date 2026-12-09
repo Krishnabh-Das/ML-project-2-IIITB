@@ -1,0 +1,45 @@
+{
+  "pca_components_for_90_var": 24,
+  "pca_components_for_95_var": 29,
+  "pca2_explained_variance_ratio": [
+    0.1576836129543701,
+    0.08763952653579495
+  ],
+  "kmeans_silhouette_by_k": {
+    "2": 0.11102854014417617,
+    "3": 0.07473567194732245,
+    "4": 0.07048037285541196,
+    "5": 0.07145663762273854,
+    "6": 0.07136327647475085
+  },
+  "selected_k": 2,
+  "kmeans_attrition_by_cluster": [
+    {
+      "cluster": 0,
+      "mean": 0.2002635046113307,
+      "count": 759,
+      "method": "kmeans"
+    },
+    {
+      "cluster": 1,
+      "mean": 0.09112709832134293,
+      "count": 417,
+      "method": "kmeans"
+    }
+  ],
+  "gmm_attrition_by_cluster": [
+    {
+      "cluster": 0,
+      "mean": 0.21137206427688504,
+      "count": 809,
+      "method": "gmm"
+    },
+    {
+      "cluster": 1,
+      "mean": 0.051771117166212535,
+      "count": 367,
+      "method": "gmm"
+    }
+  ],
+  "relevance": "PCA supports visualization and a reduced-feature logistic experiment; K-Means/GMM reveal employee segments with different attrition rates and support workforce profiling, but they do not replace supervised prediction."
+}
