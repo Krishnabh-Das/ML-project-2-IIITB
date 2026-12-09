@@ -65,11 +65,13 @@ python report/generate_report.py
 
 ## Streamlit app
 
+**Live:** https://krishnabh-das-ml-project-2-iiitb-appstreamlit-app-y9qvti.streamlit.app/
+
 ```bash
 streamlit run app/streamlit_app.py
 ```
 
-The app loads `models/best_model.joblib` (model + preprocessing pipeline), shows attrition probability, model comparison, and diagnostic plots.
+Choose a model in the sidebar, enter an employee profile, run prediction, and compare all models on the same input. Benchmarks and diagnostics are on separate tabs.
 
 ## Models trained
 
