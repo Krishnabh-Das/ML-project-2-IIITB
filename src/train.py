@@ -10,14 +10,48 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.decomposition import PCA
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.cluster import KMeans
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, make_scorer
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score
 from sklearn.naive_bayes import GaussianNB
-from sklearn.pipeline import Pipeline
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.neural_network import MLPClassifier
+from sklearn.pipeline import FeatureUnion, Pipeline
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
+
+
+def _identity_features(X):
+    """Picklable passthrough for FeatureUnion."""
+    return X
+
+
+class KMeansClusterFeatures(BaseEstimator, TransformerMixin):
+    """Fit K-Means on preprocessed X and emit one-hot cluster indicators."""
+
+    def __init__(self, n_clusters: int = 2, random_state: int = 42):
+        self.n_clusters = n_clusters
+        self.random_state = random_state
+
+    def fit(self, X, y=None):
+        self.kmeans_ = KMeans(
+            n_clusters=self.n_clusters,
+            random_state=self.random_state,
+            n_init=10,
+        )
+        self.kmeans_.fit(X)
+        labels = self.kmeans_.predict(X).reshape(-1, 1)
+        self.encoder_ = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+        self.encoder_.fit(labels)
+        return self
+
+    def transform(self, X):
+        labels = self.kmeans_.predict(X).reshape(-1, 1)
+        return self.encoder_.transform(labels)
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -242,6 +276,83 @@ def get_model_specs(X_train: pd.DataFrame) -> list[tuple[str, Pipeline, dict]]:
             "pca_logistic_regression",
             pca_pipe,
             {"pca__n_components": [0.90, 0.95], "model__C": [0.5, 1.0]},
+        )
+    )
+
+    # Nearest Neighbor (optional course extra)
+    specs.append(
+        (
+            "knn",
+            build_model_pipeline(
+                KNeighborsClassifier(),
+                X_train,
+                scale_numeric=True,
+            ),
+            {
+                "model__n_neighbors": [3, 5, 11, 21],
+                "model__weights": ["uniform", "distance"],
+                "model__p": [1, 2],
+            },
+        )
+    )
+
+    # Neural network MLP (optional course extra)
+    specs.append(
+        (
+            "neural_network_mlp",
+            build_model_pipeline(
+                MLPClassifier(
+                    max_iter=800,
+                    early_stopping=True,
+                    random_state=RANDOM_STATE,
+                ),
+                X_train,
+                scale_numeric=True,
+            ),
+            {
+                "model__hidden_layer_sizes": [(32,), (64, 32), (128, 64)],
+                "model__alpha": [1e-4, 1e-3],
+                "model__learning_rate_init": [0.001, 0.01],
+            },
+        )
+    )
+
+    # Clustering → classification: original features + K-Means cluster one-hots
+    preprocess = build_model_pipeline(
+        LogisticRegression(max_iter=2000, class_weight="balanced", random_state=RANDOM_STATE),
+        X_train,
+        scale_numeric=True,
+    ).named_steps["preprocess"]
+    cluster_clf = Pipeline(
+        steps=[
+            ("preprocess", preprocess),
+            (
+                "features",
+                FeatureUnion(
+                    transformer_list=[
+                        ("orig", FunctionTransformer(_identity_features, validate=False)),
+                        ("clusters", KMeansClusterFeatures(random_state=RANDOM_STATE)),
+                    ]
+                ),
+            ),
+            (
+                "model",
+                LogisticRegression(
+                    max_iter=2000,
+                    class_weight="balanced",
+                    random_state=RANDOM_STATE,
+                ),
+            ),
+        ]
+    )
+    specs.append(
+        (
+            "cluster_features_logistic",
+            cluster_clf,
+            {
+                "features__clusters__n_clusters": [2, 3, 4],
+                "model__C": [0.5, 1.0, 3.0],
+            },
         )
     )
 

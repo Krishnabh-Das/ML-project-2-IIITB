@@ -1,6 +1,19 @@
 {
-  "best_model": "svc",
+  "best_model": "neural_network_mlp",
   "cv_ranking": [
+    {
+      "model": "neural_network_mlp",
+      "best_cv_f1": 0.5723178580052793,
+      "best_params": {
+        "model__alpha": 0.001,
+        "model__hidden_layer_sizes": [
+          64,
+          32
+        ],
+        "model__learning_rate_init": 0.01
+      },
+      "artifact": "neural_network_mlp.joblib"
+    },
     {
       "model": "svc",
       "best_cv_f1": 0.5604638360539385,
@@ -17,6 +30,15 @@
         "model__solver": "svd"
       },
       "artifact": "lda.joblib"
+    },
+    {
+      "model": "cluster_features_logistic",
+      "best_cv_f1": 0.509270444387649,
+      "best_params": {
+        "features__clusters__n_clusters": 4,
+        "model__C": 1.0
+      },
+      "artifact": "cluster_features_logistic.joblib"
     },
     {
       "model": "logistic_regression_l1",
@@ -78,6 +100,16 @@
         "model__min_samples_leaf": 10
       },
       "artifact": "decision_tree.joblib"
+    },
+    {
+      "model": "knn",
+      "best_cv_f1": 0.2748230201171378,
+      "best_params": {
+        "model__n_neighbors": 3,
+        "model__p": 2,
+        "model__weights": "uniform"
+      },
+      "artifact": "knn.joblib"
     }
   ]
 }

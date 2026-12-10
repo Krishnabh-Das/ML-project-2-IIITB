@@ -56,6 +56,9 @@ FRIENDLY_NAMES = {
     "gradient_boosting": "Gradient Boosting",
     "svc": "Support Vector Classifier (SVC)",
     "pca_logistic_regression": "PCA + Logistic Regression",
+    "knn": "K-Nearest Neighbors",
+    "neural_network_mlp": "Neural Network (MLP)",
+    "cluster_features_logistic": "Cluster Features + Logistic",
 }
 
 
@@ -384,7 +387,8 @@ def main() -> None:
 Binary classification for employee attrition using the IBM HR Analytics dataset.
 
 **Models:** Logistic Regression (L1/L2), Naive Bayes, LDA, Decision Tree, Random Forest,
-Gradient Boosting, SVC, PCA + Logistic Regression.
+Gradient Boosting, SVC, PCA + Logistic, KNN, Neural Network (MLP), and Cluster-features Logistic.
+Unsupervised support: PCA, K-Means, GMM, Hierarchical clustering, DBSCAN.
 
 **Best model:** {label(best_name)} (highest held-out test F1).
 

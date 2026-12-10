@@ -128,7 +128,7 @@ def build_pdf(out_name: str | None = None) -> Path:
     story.append(Spacer(1, 0.4 * inch))
     story.append(Paragraph(
         "Dataset: IBM HR Analytics Employee Attrition (synthetic/fictional HR data)<br/>"
-        "Primary / best model: Support Vector Classifier (RBF)<br/>"
+        "Primary / best model: Random Forest (highest test F1)<br/>"
         f"GitHub: {GITHUB_URL}<br/>"
         "Deliverables: code, notebooks, Streamlit app, saved pipelines, requirements, README",
         styles["CoverSub"],
@@ -278,11 +278,12 @@ def build_pdf(out_name: str | None = None) -> Path:
     story.append(_img("13_roc_top_models.png", 5.0 * inch))
     story.append(Paragraph("Figure 8. ROC curves for top models.", styles["Caption"]))
     story.append(Paragraph(
-        "SVC achieved the best CV F1 and best test F1, with competitive ROC-AUC. Logistic Regression L1 "
-        "offered higher recall (useful if missing leavers is costly) at lower precision. Gradient Boosting "
-        "reached high accuracy/ROC but poor recall for attrition, illustrating why accuracy alone is "
-        "insufficient. Decision Tree underfit relative to ensembles. LDA was competitive and interpretable "
-        "as a linear baseline from the course list.",
+        "After adding optional models, <b>Random Forest</b> achieved the best held-out test F1. "
+        "MLP had the strongest CV F1 but lower test F1 (overfit risk). SVC remained strong on ROC-AUC. "
+        "Cluster-features Logistic shows clustering can aid classification when cluster IDs are used as "
+        "features. KNN underperformed on this tabular set. Logistic L1 retains high recall if missing "
+        "leavers is costly. Gradient Boosting’s high accuracy with low attrition recall shows why "
+        "accuracy alone is insufficient.",
         styles["BodyJust"],
     ))
 
@@ -291,8 +292,8 @@ def build_pdf(out_name: str | None = None) -> Path:
     story.append(Paragraph(
         f"Final selected model: <b>{final['final_model']}</b> "
         f"({final['selection_rule']}). "
-        "SVC with RBF kernel (C=1.0, gamma=scale, class_weight=balanced) best balanced minority-class "
-        "detection under the project’s primary metric while retaining strong ranking quality (ROC-AUC≈0.82). "
+        "Random Forest provided the best balance on held-out F1 after CV tuning of all required and "
+        "optional classifiers (including KNN, MLP, and cluster-feature logistic). "
         "The full preprocessing pipeline is serialised with the estimator in models/best_model.joblib.",
         styles["BodyJust"],
     ))
@@ -309,11 +310,10 @@ def build_pdf(out_name: str | None = None) -> Path:
     story.append(Paragraph(
         "A Streamlit application (app/streamlit_app.py) provides: (i) an input form for employee "
         "features, (ii) a <b>model selector</b> to switch among all trained pipelines "
-        "(LR L1/L2, NB, LDA, DT, RF, GBM, SVC, PCA-LR), (iii) Yes/No prediction with attrition "
-        "probability for the selected model, (iv) an <b>all-models comparison table</b> on the same "
-        "input, (v) a benchmarks tab highlighting the best test-F1 model (SVC), diagnostic plots, "
-        "and (vi) About text with intended use, limitations, dataset link, and GitHub URL. "
-        "Run locally with: <b>streamlit run app/streamlit_app.py</b>.",
+        "(LR, NB, LDA, DT, RF, GBM, SVC, PCA-LR, KNN, MLP, cluster-features LR), "
+        "(iii) Yes/No prediction with attrition probability, (iv) an <b>all-models comparison table</b>, "
+        "(v) benchmarks highlighting the best test-F1 model, diagnostic plots, and (vi) About text. "
+        "Run locally with: <b>py -3.14 -m streamlit run app/streamlit_app.py</b>.",
         styles["BodyJust"],
     ))
     story.append(_img("14_streamlit_app_preview.png", 6.0 * inch))
@@ -333,8 +333,8 @@ def build_pdf(out_name: str | None = None) -> Path:
     story.append(Paragraph("Appendix — Project Workflow", styles["Section"]))
     story.append(Paragraph(
         "Download IBM HR → EDA → leakage-safe preprocess → stratified CV training of LR(L1/L2), NB, LDA, "
-        "DT, RF, GBM, SVC (+ PCA-LR) → PCA/K-Means/GMM support → held-out evaluation → Streamlit demo → "
-        "report artifacts.",
+        "DT, RF, GBM, SVC, KNN, MLP, cluster-features LR → PCA/K-Means/GMM/Hierarchical/DBSCAN "
+        "support → held-out evaluation → Streamlit demo → report artifacts.",
         styles["BodyJust"],
     ))
     story.append(Paragraph(

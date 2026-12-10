@@ -41,5 +41,39 @@
       "method": "gmm"
     }
   ],
-  "relevance": "PCA supports visualization and a reduced-feature logistic experiment; K-Means/GMM reveal employee segments with different attrition rates and support workforce profiling, but they do not replace supervised prediction."
+  "hierarchical_attrition_by_cluster": [
+    {
+      "cluster": 0,
+      "mean": 0.18951132300357568,
+      "count": 839,
+      "method": "hierarchical"
+    },
+    {
+      "cluster": 1,
+      "mean": 0.09198813056379822,
+      "count": 337,
+      "method": "hierarchical"
+    }
+  ],
+  "dbscan": {
+    "eps": 5.355578996306107,
+    "min_samples": 8,
+    "n_clusters": 1,
+    "n_noise": 102,
+    "attrition_by_cluster": [
+      {
+        "cluster": -1,
+        "mean": 0.14705882352941177,
+        "count": 102,
+        "method": "dbscan"
+      },
+      {
+        "cluster": 0,
+        "mean": 0.16294227188081936,
+        "count": 1074,
+        "method": "dbscan"
+      }
+    ]
+  },
+  "relevance": "PCA supports visualization and reduced-feature modelling. K-Means, GMM, Hierarchical, and DBSCAN segment employees with different attrition rates. Cluster labels are also used inside the supervised cluster_features_logistic classifier (features + K-Means one-hots). Unsupervised clustering alone does not replace Attrition classification."
 }

@@ -1,4 +1,4 @@
-"""PCA visualization and K-Means / GMM employee segments (support analyses)."""
+"""PCA + K-Means / GMM / Hierarchical / DBSCAN employee segments (support analyses)."""
 from __future__ import annotations
 
 import sys
@@ -8,11 +8,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from sklearn.cluster import KMeans
+from sklearn.cluster import AgglomerativeClustering, DBSCAN, KMeans
 from sklearn.decomposition import PCA
 from sklearn.metrics import silhouette_score
 from sklearn.mixture import GaussianMixture
-from sklearn.pipeline import Pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -24,6 +23,17 @@ from src.utils import FIGURES_DIR, METRICS_DIR, NOTES_DIR, RANDOM_STATE, ensure_
 sns.set_theme(style="whitegrid")
 
 
+def _attrition_by_cluster(labels, y, name: str) -> pd.DataFrame:
+    tab = (
+        pd.DataFrame({"cluster": labels, "attrition": y})
+        .groupby("cluster")["attrition"]
+        .agg(["mean", "count"])
+        .reset_index()
+    )
+    tab["method"] = name
+    return tab
+
+
 def run_unsupervised() -> dict:
     ensure_dirs()
     X, y = prepare_xy()
@@ -31,8 +41,9 @@ def run_unsupervised() -> dict:
 
     prep = build_preprocessor(X_train, scale_numeric=True)
     X_scaled = prep.fit_transform(X_train)
+    y_vals = y_train.values
 
-    # PCA for visualization (2 components) + variance explained
+    # PCA visualization
     pca_full = PCA(random_state=RANDOM_STATE).fit(X_scaled)
     cumvar = np.cumsum(pca_full.explained_variance_ratio_)
     n90 = int(np.searchsorted(cumvar, 0.90) + 1)
@@ -45,7 +56,7 @@ def run_unsupervised() -> dict:
     scatter = ax.scatter(
         emb[:, 0],
         emb[:, 1],
-        c=y_train.values,
+        c=y_vals,
         cmap="coolwarm",
         alpha=0.7,
         edgecolor="k",
@@ -72,39 +83,47 @@ def run_unsupervised() -> dict:
     fig.savefig(FIGURES_DIR / "07_pca_variance.png", dpi=150, bbox_inches="tight")
     plt.close(fig)
 
-    # Choose k via silhouette on a small grid
+    # K selection for K-Means / GMM / Hierarchical
     sil_scores = {}
     for k in range(2, 7):
-        km = KMeans(n_clusters=k, random_state=RANDOM_STATE, n_init=10)
-        labels = km.fit_predict(X_scaled)
+        labels = KMeans(n_clusters=k, random_state=RANDOM_STATE, n_init=10).fit_predict(X_scaled)
         sil_scores[k] = float(silhouette_score(X_scaled, labels))
     best_k = max(sil_scores, key=sil_scores.get)
 
-    kmeans = KMeans(n_clusters=best_k, random_state=RANDOM_STATE, n_init=10)
-    km_labels = kmeans.fit_predict(X_scaled)
+    kmeans_labels = KMeans(
+        n_clusters=best_k, random_state=RANDOM_STATE, n_init=10
+    ).fit_predict(X_scaled)
+    gmm_labels = GaussianMixture(
+        n_components=best_k, random_state=RANDOM_STATE
+    ).fit_predict(X_scaled)
+    hier_labels = AgglomerativeClustering(n_clusters=best_k).fit_predict(X_scaled)
 
-    gmm = GaussianMixture(n_components=best_k, random_state=RANDOM_STATE)
-    gmm_labels = gmm.fit_predict(X_scaled)
+    # DBSCAN eps via k-distance heuristic (percentile of NN distances)
+    from sklearn.neighbors import NearestNeighbors
 
-    def attrition_by_cluster(labels, name: str) -> pd.DataFrame:
-        tab = (
-            pd.DataFrame({"cluster": labels, "attrition": y_train.values})
-            .groupby("cluster")["attrition"]
-            .agg(["mean", "count"])
-            .reset_index()
-        )
-        tab["method"] = name
-        return tab
+    nn = NearestNeighbors(n_neighbors=min(10, len(X_scaled) - 1)).fit(X_scaled)
+    dists, _ = nn.kneighbors(X_scaled)
+    eps = float(np.percentile(dists[:, -1], 70))
+    db = DBSCAN(eps=eps, min_samples=8)
+    db_labels = db.fit_predict(X_scaled)
+    n_db_clusters = len(set(db_labels) - {-1})
+    n_noise = int((db_labels == -1).sum())
 
-    km_tab = attrition_by_cluster(km_labels, "kmeans")
-    gmm_tab = attrition_by_cluster(gmm_labels, "gmm")
+    km_tab = _attrition_by_cluster(kmeans_labels, y_vals, "kmeans")
+    gmm_tab = _attrition_by_cluster(gmm_labels, y_vals, "gmm")
+    hier_tab = _attrition_by_cluster(hier_labels, y_vals, "hierarchical")
+    db_tab = _attrition_by_cluster(db_labels, y_vals, "dbscan")
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-    for ax, emb_labels, title in [
-        (axes[0], km_labels, f"K-Means (k={best_k})"),
-        (axes[1], gmm_labels, f"GMM (k={best_k})"),
-    ]:
-        ax.scatter(emb[:, 0], emb[:, 1], c=emb_labels, cmap="tab10", alpha=0.75, s=25)
+    # PCA scatter for four methods
+    fig, axes = plt.subplots(2, 2, figsize=(11, 9))
+    panels = [
+        (axes[0, 0], kmeans_labels, f"K-Means (k={best_k})"),
+        (axes[0, 1], gmm_labels, f"GMM (k={best_k})"),
+        (axes[1, 0], hier_labels, f"Hierarchical (k={best_k})"),
+        (axes[1, 1], db_labels, f"DBSCAN (eps={eps:.2f}, clusters={n_db_clusters})"),
+    ]
+    for ax, labs, title in panels:
+        ax.scatter(emb[:, 0], emb[:, 1], c=labs, cmap="tab10", alpha=0.75, s=18)
         ax.set_title(title)
         ax.set_xlabel("PC1")
         ax.set_ylabel("PC2")
@@ -113,10 +132,12 @@ def run_unsupervised() -> dict:
     fig.savefig(FIGURES_DIR / "08_clusters_pca.png", dpi=150, bbox_inches="tight")
     plt.close(fig)
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    fig, axes = plt.subplots(2, 2, figsize=(11, 8))
     for ax, tab, title in [
-        (axes[0], km_tab, "Attrition rate by K-Means cluster"),
-        (axes[1], gmm_tab, "Attrition rate by GMM cluster"),
+        (axes[0, 0], km_tab, "Attrition rate by K-Means"),
+        (axes[0, 1], gmm_tab, "Attrition rate by GMM"),
+        (axes[1, 0], hier_tab, "Attrition rate by Hierarchical"),
+        (axes[1, 1], db_tab, "Attrition rate by DBSCAN (-1=noise)"),
     ]:
         sns.barplot(data=tab, x="cluster", y="mean", ax=ax, color="#54A24B")
         ax.set_ylabel("Attrition rate")
@@ -133,10 +154,20 @@ def run_unsupervised() -> dict:
         "selected_k": best_k,
         "kmeans_attrition_by_cluster": km_tab.to_dict(orient="records"),
         "gmm_attrition_by_cluster": gmm_tab.to_dict(orient="records"),
+        "hierarchical_attrition_by_cluster": hier_tab.to_dict(orient="records"),
+        "dbscan": {
+            "eps": eps,
+            "min_samples": 8,
+            "n_clusters": n_db_clusters,
+            "n_noise": n_noise,
+            "attrition_by_cluster": db_tab.to_dict(orient="records"),
+        },
         "relevance": (
-            "PCA supports visualization and a reduced-feature logistic experiment; "
-            "K-Means/GMM reveal employee segments with different attrition rates and "
-            "support workforce profiling, but they do not replace supervised prediction."
+            "PCA supports visualization and reduced-feature modelling. "
+            "K-Means, GMM, Hierarchical, and DBSCAN segment employees with different "
+            "attrition rates. Cluster labels are also used inside the supervised "
+            "cluster_features_logistic classifier (features + K-Means one-hots). "
+            "Unsupervised clustering alone does not replace Attrition classification."
         ),
     }
     save_json(summary, METRICS_DIR / "unsupervised_summary.json")
@@ -145,13 +176,17 @@ def run_unsupervised() -> dict:
     notes.write_text(
         "# Unsupervised Support Analyses\n\n"
         f"- PCA needs ~{n90} components for 90% variance and ~{n95} for 95%.\n"
-        f"- Selected clustering k={best_k} by silhouette score ({sil_scores}).\n"
-        "- Clusters differ in attrition rate, suggesting heterogeneous employee risk profiles.\n"
-        "- These methods support the supervised task (EDA / segmentation) and are not "
-        "used as the final attrition classifier.\n",
+        f"- Selected k={best_k} by K-Means silhouette ({sil_scores}).\n"
+        f"- Hierarchical clustering used the same k={best_k}.\n"
+        f"- DBSCAN eps={eps:.3f}, clusters={n_db_clusters}, noise points={n_noise}.\n"
+        "- Clusters differ in attrition rate (support for workforce profiling).\n"
+        "- For classification, cluster indicators are fed into `cluster_features_logistic`.\n",
         encoding="utf-8",
     )
-    print(f"Unsupervised summary saved. best_k={best_k}, pca90={n90}")
+    print(
+        f"Unsupervised summary saved. best_k={best_k}, pca90={n90}, "
+        f"dbscan_clusters={n_db_clusters}, noise={n_noise}"
+    )
     return summary
 
 
