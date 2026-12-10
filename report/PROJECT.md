@@ -1,44 +1,47 @@
 # Project Technical Log — AIT511 Problem 3.8 Employee Attrition
 
-**GitHub repository:** https://github.com/Krishnabh-Das/ML-project-2-IIITB
+**GitHub:** https://github.com/Krishnabh-Das/ML-project-2-IIITB  
+**PDF report:** `report/TEAM_3.8.pdf` (rename to `<TEAM_NAME>_3.8.pdf` for submission)
 
 ## 1. Problem
 
-Predict whether an employee is likely to leave (`Attrition`: Yes/No). Analyse associated factors without causal claims.
+Binary classification: predict Attrition Yes/No from HR-style attributes. Interpretations are associative only (no causal claims).
 
 ## 2. Dataset
 
-IBM HR Analytics Employee Attrition (synthetic): 1,470 × 35, target `Attrition`.  
-Source: https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset
-
-## 3. Preprocessing
-
-- Stratified 80/20 split (`random_state=42`): train 1,176 / test 294
-- Pipeline: median/most-frequent impute, scale numerics, one-hot categoricals
-- Engineered: `TenureRatio`, `RoleStability`, `IncomePerYearExp`
-- Primary metric: **F1 (Attrition=Yes)** under ~16% class imbalance
-
-## 4. Models trained
-
-### Supervised classifiers
-| Model | Role |
+| Item | Value |
 |---|---|
-| Logistic Regression L1/L2 | Required |
-| Naive Bayes | Required |
-| LDA | PDF list |
-| Decision Tree | Required |
-| Random Forest | Bagging |
-| Gradient Boosting | Boosting |
-| SVC | SVM |
-| PCA + Logistic | PCA support experiment |
-| **K-Nearest Neighbors** | Course optional extra |
-| **Neural Network (MLP)** | Course optional extra |
-| **Cluster Features + Logistic** | Clustering used for classification (K-Means one-hots + features) |
+| Name | IBM HR Analytics Employee Attrition |
+| Source | https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset |
+| Size | 1,470 × 35 |
+| Target | `Attrition` |
+| Note | Synthetic / fictional HR data |
 
-### Unsupervised support (not stand-alone Attrition targets)
-PCA, **K-Means**, **GMM**, **Hierarchical (Agglomerative)**, **DBSCAN** — segments related to attrition rates; cluster labels also feed `cluster_features_logistic`.
+Dropped: `EmployeeCount`, `Over18`, `StandardHours`, `EmployeeNumber`.
 
-## 5. Held-out test ranking (by F1)
+## 3. EDA
+
+- No missing values; ~16% attrition (imbalanced).
+- OverTime linked to higher attrition rates in-sample.
+- Income/tenure skewed; modest individual correlations with attrition.
+- Figures: `outputs/figures/01_*.png` … `05_*.png`.
+
+## 4. Preprocessing
+
+- Stratified 80/20 (`random_state=42`): train 1,176 / test 294.
+- Pipeline: impute, one-hot, scale (where needed); fit on train only.
+- Features: `TenureRatio`, `RoleStability`, `IncomePerYearExp`.
+- Primary metric: **F1 (Attrition=Yes)**; also Acc/Prec/Rec/ROC-AUC/PR-AUC.
+
+## 5. Supervised models
+
+LR L1/L2, Naive Bayes, LDA, Decision Tree, Random Forest, Gradient Boosting, SVC, PCA+Logistic, **KNN**, **MLP**, **Cluster-features Logistic**.
+
+## 6. Unsupervised support
+
+PCA; **K-Means**, **GMM**, **Hierarchical**, **DBSCAN** (attrition by cluster). Cluster one-hots also used in `cluster_features_logistic`.
+
+## 7. Test ranking (by F1)
 
 | Rank | Model | CV F1 | Test F1 | Recall | ROC-AUC |
 |---:|---|---:|---:|---:|---:|
@@ -55,25 +58,15 @@ PCA, **K-Means**, **GMM**, **Hierarchical (Agglomerative)**, **DBSCAN** — segm
 | 11 | decision_tree | 0.405 | 0.312 | 0.468 | 0.640 |
 | 12 | knn | 0.275 | 0.197 | 0.128 | 0.596 |
 
-**Final model:** Random Forest (highest test F1).  
-MLP had the best CV F1 but did not generalise as well on the hold-out set. KNN underperformed on this tabular HR set.
+**Final model: Random Forest** (highest held-out test F1).  
+MLP best on CV F1 but weaker on test. L1 Logistic best recall among strong models. Models may disagree on out-of-range manual inputs; that does not invalidate the test ranking.
 
-## 6. Clustering notes
-
-- Selected k=2 by K-Means silhouette for K-Means/GMM/Hierarchical.
-- DBSCAN: density-based clusters + noise; attrition rates differ by cluster/noise.
-- Figures: `outputs/figures/08_clusters_pca.png`, `09_cluster_attrition_rates.png`.
-
-## 7. Streamlit
-
-`streamlit run app/streamlit_app.py` (prefer `py -3.14 -m streamlit run app/streamlit_app.py`).  
-All supervised models selectable; benchmarks + diagnostics tabs.
-
-## 8. Reproduce
+## 8. Streamlit
 
 ```bash
-py -3.14 -m pip install -r requirements.txt
-py -3.14 -m src.run_all
-py -3.14 -m src.train_extra   # if only adding extras
 py -3.14 -m streamlit run app/streamlit_app.py
 ```
+
+## 9. Limitations
+
+Synthetic data; imbalance; OOD inputs unreliable; not for punitive HR decisions.
